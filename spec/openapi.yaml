@@ -1,0 +1,457 @@
+openapi: 3.1.0
+info:
+  title: mnemo-memo API
+  version: 0.1.0
+  description: |
+    Mnemonic word lookup for Spanish license plates (matrículas).
+
+    Given a plate's letters (e.g. `BCD`), the API returns Spanish words whose
+    syllables start with those letters, in order (e.g. `BCD` -> "be-ca-do").
+  license:
+    name: MIT
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Service health
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+  /api/v1/mnemo/{letters}:
+    get:
+      operationId: mnemo_search
+      summary: Find mnemonic words for a letter sequence
+      description: |
+        Returns Spanish words whose first N syllable-initials match the given
+        letters in order. Exact-count matches are preferred; if none exist,
+        longer words whose initials start with the letters (prefix) are
+        returned.
+      parameters:
+        - name: letters
+          in: path
+          required: true
+          description: Plate letters, e.g. "BCD".
+          schema:
+            type: string
+            pattern: "^[A-Za-zÑñ]{1,8}$"
+            example: BCD
+        - name: origin
+          in: query
+          required: false
+          description: Original user input (e.g. a full plate "1234 BCD"), echoed back.
+          schema:
+            type: string
+            maxLength: 32
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of matches to return.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MnemoResponse"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /api/v1/words/{word}:
+    get:
+      operationId: word_lookup
+      summary: Look up a single dictionary word
+      parameters:
+        - name: word
+          in: path
+          required: true
+          description: Exact word to look up (case/accent-insensitive match).
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+            example: becado
+      responses:
+        "200":
+          description: Word found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Word"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /api/v1/syllabify/{word}:
+    get:
+      operationId: syllabify
+      summary: Syllabify a word without adding it to the dictionary
+      description: Rule-based RAE syllabification preview, used by the admin form.
+      parameters:
+        - name: word
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+            example: murciélago
+      responses:
+        "200":
+          description: Syllabification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Syllabified"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /api/v1/stats:
+    get:
+      operationId: stats
+      summary: Dictionary statistics
+      responses:
+        "200":
+          description: Statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+  /api/v1/admin/words:
+    get:
+      operationId: admin_list_words
+      summary: List or search dictionary words (admin)
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Substring filter on word or initials.
+          schema:
+            type: string
+        - name: initials
+          in: query
+          required: false
+          description: Exact initials filter.
+          schema:
+            type: string
+            pattern: "^[A-Za-zÑñ]{1,8}$"
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 20
+      responses:
+        "200":
+          description: Paginated word list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WordList"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    post:
+      operationId: admin_add_word
+      summary: Add a word to the dictionary (admin)
+      description: |
+        The word is syllabified automatically. If `syllables` is provided it
+        overrides the automatic segmentation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WordCreate"
+      responses:
+        "201":
+          description: Word created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Word"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /api/v1/admin/words/{id}:
+    put:
+      operationId: admin_update_word
+      summary: Update a word's syllables (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WordUpdate"
+      responses:
+        "200":
+          description: Word updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Word"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    delete:
+      operationId: admin_delete_word
+      summary: Delete a word from the dictionary (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Word deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /api/v1/admin/rebuild:
+    post:
+      operationId: admin_rebuild
+      summary: Rebuild the dictionary index from the source file (admin)
+      description: Re-scans the wordlist file and re-indexes all words.
+      responses:
+        "200":
+          description: Rebuild finished
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RebuildResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+components:
+  responses:
+    BadRequest:
+      description: Malformed request body
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Resource already exists
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ValidationError:
+      description: Invalid input
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Error:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: string
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    Word:
+      type: object
+      required: [id, word, syllables, initials, syllable_count, stress_index]
+      properties:
+        id:
+          type: integer
+        word:
+          type: string
+          example: becado
+        syllables:
+          type: array
+          items:
+            type: string
+          example: ["be", "ca", "do"]
+        initials:
+          type: string
+          description: Accent-stripped uppercase first letters of each syllable.
+          example: BCD
+        syllable_count:
+          type: integer
+          example: 3
+        stress_index:
+          type: integer
+          description: Index of the stressed syllable (0-based).
+          example: 1
+    Match:
+      type: object
+      required: [word, syllables, initials, syllable_count, stress_index, match]
+      properties:
+        word:
+          type: string
+        syllables:
+          type: array
+          items:
+            type: string
+        initials:
+          type: string
+        syllable_count:
+          type: integer
+        stress_index:
+          type: integer
+        match:
+          type: string
+          description: How the word matches the requested letters.
+          enum: [exact, prefix]
+    MnemoResponse:
+      type: object
+      required: [origin, letters, mode, count, matches]
+      properties:
+        origin:
+          type: string
+          description: The original user input.
+          example: "1234 BCD"
+        letters:
+          type: string
+          description: Normalized plate letters used for matching.
+          example: BCD
+        mode:
+          type: string
+          description: "Matching mode used. exact = first N syllable-initials equal letters; prefix = longer word starting with the letters."
+          enum: [exact, prefix]
+          example: exact
+        count:
+          type: integer
+          example: 2
+        matches:
+          type: array
+          items:
+            $ref: "#/components/schemas/Match"
+    WordList:
+      type: object
+      required: [items, total, page, per_page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Word"
+        total:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+    Syllabified:
+      type: object
+      required: [word, syllables, initials, stress_index, syllable_count]
+      properties:
+        word:
+          type: string
+        syllables:
+          type: array
+          items:
+            type: string
+        initials:
+          type: string
+        stress_index:
+          type: integer
+        syllable_count:
+          type: integer
+    WordCreate:
+      type: object
+      required: [word]
+      properties:
+        word:
+          type: string
+          minLength: 1
+          maxLength: 64
+          example: becado
+        syllables:
+          type: array
+          description: Optional manual syllable segmentation (overrides automatic).
+          items:
+            type: string
+            minLength: 1
+    WordUpdate:
+      type: object
+      required: [syllables]
+      properties:
+        syllables:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          minItems: 1
+    Stats:
+      type: object
+      required: [word_count, syllable_count, initial_sequences, coverage, db_source, built_at]
+      properties:
+        word_count:
+          type: integer
+        syllable_count:
+          type: integer
+          description: Total number of indexed syllables.
+        initial_sequences:
+          type: integer
+          description: Number of distinct initials sequences covered.
+        coverage:
+          type: object
+          description: Map of uppercase letter -> number of words whose first syllable starts with it.
+          additionalProperties:
+            type: integer
+        db_source:
+          type: string
+          description: Wordlist file the database was built from.
+        built_at:
+          type: string
+          format: date-time
+    RebuildResponse:
+      type: object
+      required: [ok, words_indexed, source, built_at]
+      properties:
+        ok:
+          type: boolean
+        words_indexed:
+          type: integer
+        source:
+          type: string
+        built_at:
+          type: string
+          format: date-time
