@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mnemo — palabras fáciles para tu matrícula</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Mnemo</h1>
+    <p class="tagline">Escribe la matrícula y consigue una palabra fácil de recordar</p>
+    <nav><a href="/admin">Administrar diccionario</a></nav>
+  </header>
+
+  <main>
+    <section class="panel">
+      <label for="plate">Matrícula</label>
+      <div class="row">
+        <input id="plate" type="text" placeholder="p. ej. 1234 BCD" autocomplete="off"
+               autocapitalize="characters" spellcheck="false">
+        <button id="go">Buscar</button>
+      </div>
+      <p class="hint">
+        Solo importan las letras: cada sílaba de la palabra empezará por una de ellas.
+        Prueba:
+        <button class="link" data-example="1234 BCD">BCD</button>
+        <button class="link" data-example="LMN">LMN</button>
+        <button class="link" data-example="PRT">PRT</button>
+        <button class="link" data-example="VLT">VLT</button>
+      </p>
+    </section>
+
+    <section id="results" hidden>
+      <div id="status"></div>
+      <div id="cards" class="cards"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

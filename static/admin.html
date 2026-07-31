@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mnemo — Administrar diccionario</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Mnemo · Diccionario</h1>
+    <p class="tagline">Añade, corrige y elimina palabras</p>
+    <nav><a href="/">Volver a la búsqueda</a></nav>
+  </header>
+
+  <main>
+    <section class="panel" id="stats"></section>
+
+    <section class="panel">
+      <h2>Añadir palabra</h2>
+      <label for="new-word">Palabra</label>
+      <div class="row">
+        <input id="new-word" type="text" placeholder="p. ej. becado" autocomplete="off" spellcheck="false">
+        <button id="add-btn">Añadir</button>
+      </div>
+      <p class="hint" id="preview"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Reconstruir índice</h2>
+      <p class="hint">Vuelve a indexar todas las palabras desde el archivo fuente.</p>
+      <button id="rebuild-btn" class="danger">Reconstruir desde el archivo</button>
+    </section>
+
+    <section class="panel">
+      <h2>Palabras</h2>
+      <div class="row" style="margin-bottom: 12px;">
+        <input id="q" type="text" placeholder="Buscar por palabra…" autocomplete="off" spellcheck="false">
+        <input id="initials" type="text" placeholder="Iniciales, p. ej. BCD" autocomplete="off" spellcheck="false" style="max-width: 170px;">
+        <button id="filter-btn" class="secondary">Filtrar</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Palabra</th><th>Sílabas</th><th>Iniciales</th><th></th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="pager">
+        <button id="prev" class="secondary">← Anterior</button>
+        <span id="page-info"></span>
+        <button id="next" class="secondary">Siguiente →</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/admin.js"></script>
+</body>
+</html>
