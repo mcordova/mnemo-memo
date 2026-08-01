@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from pathlib import Path
+import re
 
 from fastapi import FastAPI, HTTPException, Query, Response, status
 from fastapi.exceptions import RequestValidationError
@@ -46,6 +47,12 @@ class MnemoResponse(BaseModel):
     mode: str
     count: int
     matches: list[Match]
+
+
+class PlateAnalysis(BaseModel):
+    plate: str
+    letters: str
+    mnemonic: MnemoResponse | None = None
 
 
 class Word(BaseModel):
@@ -122,6 +129,38 @@ def mnemo_search(
             Match(match=mode, **m) for m in matches
         ],
     )
+
+
+PLATE_LETTERS_RE = re.compile(r"^[A-ZÑ]{1,8}$")
+
+
+@app.get(
+    "/api/v1/plates/{plate}",
+    response_model=PlateAnalysis,
+    response_model_exclude_none=True,
+    tags=["mnemo"],
+)
+def analyze_plate(
+    plate: str,
+    include: bool = Query(default=False),
+    limit: int = Query(default=10, ge=1, le=50),
+) -> PlateAnalysis:
+    normalized = db.normalize_plate(plate)
+    if not normalized:
+        raise HTTPException(status_code=422, detail="no letters found in plate")
+    if not PLATE_LETTERS_RE.match(normalized):
+        raise HTTPException(status_code=422, detail="letters must be 1-8 latin letters (A-Z, Ñ)")
+    mnemonic = None
+    if include:
+        mode, matches = db.search_mnemo(normalized, limit)
+        mnemonic = MnemoResponse(
+            origin=plate,
+            letters=normalized,
+            mode=mode,
+            count=len(matches),
+            matches=[Match(match=mode, **m) for m in matches],
+        )
+    return PlateAnalysis(plate=plate, letters=normalized, mnemonic=mnemonic)
 
 
 @app.get("/api/v1/words/{word}", response_model=Word, tags=["dictionary"])

@@ -46,6 +46,39 @@ def test_mnemo_invalid_letters():
     assert client.get("/api/v1/mnemo/!!!").status_code == 422
 
 
+def test_plates_analyze():
+    resp = client.get("/api/v1/plates/1234%20BCD")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["plate"] == "1234 BCD"
+    assert body["letters"] == "BCD"
+    assert "mnemonic" not in body
+
+
+def test_plates_analyze_with_mnemonic():
+    resp = client.get("/api/v1/plates/1234%20BCD", params={"include": "true"})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["letters"] == "BCD"
+    m = body["mnemonic"]
+    assert m["mode"] == "exact"
+    assert m["count"] >= 1
+    assert m["matches"][0]["initials"] == "BCD"
+
+
+def test_plates_extracts_all_letters():
+    assert client.get("/api/v1/plates/M-1234-BC").json()["letters"] == "MBC"
+    assert client.get("/api/v1/plates/12B34CD").json()["letters"] == "BCD"
+    assert client.get("/api/v1/plates/%C3%B1").json()["letters"] == "Ñ"
+
+
+def test_plates_invalid():
+    assert client.get("/api/v1/plates/1234").status_code == 422
+    assert client.get("/api/v1/plates/%20").status_code == 422
+    assert client.get("/api/v1/plates/1234%20BCDEFGHIJ").status_code == 422
+    assert client.get("/api/v1/plates/1234%20%C3%81BC").status_code == 422
+
+
 def test_word_lookup():
     resp = client.get("/api/v1/words/becado")
     assert resp.status_code == 200

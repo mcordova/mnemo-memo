@@ -61,10 +61,15 @@ async function search() {
     return;
   }
   try {
-    const url = `/api/v1/mnemo/${encodeURIComponent(letters)}?origin=${encodeURIComponent(input)}`;
+    const trimmed = input.trim();
+    const isLettersOnly = /^[A-Za-zÑñ]{1,8}$/.test(trimmed);
+    const url = isLettersOnly
+      ? `/api/v1/mnemo/${encodeURIComponent(trimmed.toUpperCase())}?origin=${encodeURIComponent(input)}`
+      : `/api/v1/plates/${encodeURIComponent(input)}?include=mnemonic`;
     const resp = await fetch(url);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    renderMatches(await resp.json());
+    const body = await resp.json();
+    renderMatches(body.mnemonic || body);
   } catch (err) {
     statusEl.className = "empty";
     statusEl.textContent = `Error al buscar: ${err.message}`;

@@ -68,6 +68,7 @@ MNEMO_DICT_FILE=/path/to/mis_palabras.txt .venv/bin/python -m app.data.build_db
 | --- | --- | --- |
 | GET | `/health` | Salud del servicio |
 | GET | `/api/v1/mnemo/{letters}` | Palabras mnemotécnicas para unas letras |
+| GET | `/api/v1/plates/{plate}` | Analiza una matrícula (extrae las letras); `?include=mnemonic` embebe además las palabras |
 | GET | `/api/v1/words/{word}` | Consulta una palabra del diccionario |
 | GET | `/api/v1/syllabify/{word}` | Silabeo (previsualización, RAE) |
 | GET | `/api/v1/stats` | Estadísticas del diccionario |

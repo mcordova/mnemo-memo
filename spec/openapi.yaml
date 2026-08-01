@@ -64,6 +64,50 @@ paths:
                 $ref: "#/components/schemas/MnemoResponse"
         "422":
           $ref: "#/components/responses/ValidationError"
+  /api/v1/plates/{plate}:
+    get:
+      operationId: analyze_plate
+      summary: Analyze a plate and extract its mnemonic letters
+      description: |
+        Extracts the mnemonic letters from any combination of letters and
+        numbers (e.g. "1234 BCD", "M-1234-BC"). With `include=mnemonic` the
+        response also embeds the mnemonic word search (same shape as
+        /api/v1/mnemo/{letters}).
+      parameters:
+        - name: plate
+          in: path
+          required: true
+          description: Plate or any combination of letters and numbers.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 32
+            example: "1234 BCD"
+        - name: include
+          in: query
+          required: false
+          description: Embed the mnemonic word search in the response.
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of mnemonic matches when include=mnemonic.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        "200":
+          description: Plate analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlateAnalysis"
+        "422":
+          $ref: "#/components/responses/ValidationError"
   /api/v1/words/{word}:
     get:
       operationId: word_lookup
@@ -364,6 +408,22 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Match"
+    PlateAnalysis:
+      type: object
+      required: [plate, letters]
+      properties:
+        plate:
+          type: string
+          description: The original user input.
+          example: "1234 BCD"
+        letters:
+          type: string
+          description: Extracted letters (A-Z, Ñ) ready for the mnemonic search.
+          example: BCD
+        mnemonic:
+          description: Present only when include=mnemonic is true.
+          allOf:
+            - $ref: "#/components/schemas/MnemoResponse"
     WordList:
       type: object
       required: [items, total, page, per_page]

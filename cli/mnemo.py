@@ -82,11 +82,25 @@ def _search_offline(letters: str, limit: int, origin: str | None) -> None:
         _print_word({**m, "match": mode}, normalized)
 
 
+def _search_http_plate(base_url: str, plate: str, limit: int) -> None:
+    path = f"/api/v1/plates/{urllib.parse.quote(plate)}?include=true&limit={limit}"
+    body = _http(base_url, "GET", path)
+    mnemonic = body["mnemonic"]
+    print(f"Matrícula: {body['plate']}  →  letras: {mnemonic['letters']} ({mnemonic['mode']})")
+    if not mnemonic["matches"]:
+        print("  Sin resultados. Prueba a añadir palabras desde /admin.")
+        return
+    for m in mnemonic["matches"]:
+        _print_word(m, mnemonic["letters"])
+
+
 def cmd_search(args: argparse.Namespace) -> None:
     if args.offline:
         _search_offline(args.letters, args.limit, args.origin)
-    else:
+    elif args.letters.isalpha():
         _search_http(args.base_url, args.letters.upper(), args.limit, args.origin)
+    else:
+        _search_http_plate(args.base_url, args.letters, args.limit)
 
 
 def cmd_stats(args: argparse.Namespace) -> None:
