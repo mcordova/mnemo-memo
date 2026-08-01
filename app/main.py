@@ -142,7 +142,7 @@ PLATE_LETTERS_RE = re.compile(r"^[A-ZÑ]{1,8}$")
 )
 def analyze_plate(
     plate: str,
-    include: bool = Query(default=False),
+    include_mnemonic: bool = Query(default=False),
     limit: int = Query(default=10, ge=1, le=50),
 ) -> PlateAnalysis:
     normalized = db.normalize_plate(plate)
@@ -151,7 +151,7 @@ def analyze_plate(
     if not PLATE_LETTERS_RE.match(normalized):
         raise HTTPException(status_code=422, detail="letters must be 1-8 latin letters (A-Z, Ñ)")
     mnemonic = None
-    if include:
+    if include_mnemonic:
         mode, matches = db.search_mnemo(normalized, limit)
         mnemonic = MnemoResponse(
             origin=plate,

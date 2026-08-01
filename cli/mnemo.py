@@ -126,7 +126,7 @@ def _search_offline(letters: str, limit: int, origin: str | None) -> None:
 
 
 def _search_http_plate(base_url: str, plate: str, limit: int) -> None:
-    path = f"/api/v1/plates/{urllib.parse.quote(plate)}?include=true&limit={limit}"
+    path = f"/api/v1/plates/{urllib.parse.quote(plate)}?include_mnemonic=true&limit={limit}"
     body = _http(base_url, "GET", path)
     mnemonic = body["mnemonic"]
     print(f"Matrícula: {body['plate']}  →  letras: {mnemonic['letters']} ({mnemonic['mode']})")

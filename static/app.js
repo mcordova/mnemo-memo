@@ -118,7 +118,7 @@ async function search() {
     const isLettersOnly = /^[A-Za-zÑñ]{1,8}$/.test(trimmed);
     const url = isLettersOnly
       ? `/api/v1/mnemo/${encodeURIComponent(trimmed.toUpperCase())}?origin=${encodeURIComponent(input)}`
-      : `/api/v1/plates/${encodeURIComponent(input)}?include=mnemonic`;
+      : `/api/v1/plates/${encodeURIComponent(input)}?include_mnemonic=true`;
     const resp = await fetch(url);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const body = await resp.json();

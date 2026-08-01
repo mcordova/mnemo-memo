@@ -56,7 +56,7 @@ def test_plates_analyze():
 
 
 def test_plates_analyze_with_mnemonic():
-    resp = client.get("/api/v1/plates/1234%20BCD", params={"include": "true"})
+    resp = client.get("/api/v1/plates/1234%20BCD", params={"include_mnemonic": "true"})
     assert resp.status_code == 200
     body = resp.json()
     assert body["letters"] == "BCD"
