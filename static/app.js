@@ -5,6 +5,8 @@ const goButton = document.getElementById("go");
 const results = document.getElementById("results");
 const statusEl = document.getElementById("status");
 const cardsEl = document.getElementById("cards");
+const showCapicuaEl = document.getElementById("show-capicua");
+const showWordsEl = document.getElementById("show-words");
 
 function normalizeLetters(text) {
   return (text || "").toUpperCase().replace(/[^A-ZÑ]/g, "");
@@ -21,6 +23,12 @@ function syllableChips(syllables) {
 }
 
 function renderMatches(body) {
+  if (!showWordsEl.checked) {
+    statusEl.hidden = true;
+    cardsEl.innerHTML = "";
+    return;
+  }
+  statusEl.hidden = false;
   results.hidden = false;
   if (body.count === 0) {
     statusEl.className = "empty";
@@ -50,13 +58,58 @@ function renderCard(m) {
     </div>`;
 }
 
+function renderCapicua(texto) {
+  const panel = document.getElementById("capicua");
+  if (!showCapicuaEl.checked) {
+    panel.hidden = true;
+    panel.innerHTML = "";
+    return;
+  }
+  const res = analizarCapicua(texto);
+  if (!res) {
+    panel.hidden = true;
+    panel.innerHTML = "";
+    return;
+  }
+  panel.hidden = false;
+  if (res.capicua) {
+    panel.className = "capicua capicua-bien";
+    panel.innerHTML =
+      `<span class="capicua-num">${res.numero}</span> 🎉 ¡Capicúa!`;
+    return;
+  }
+  panel.className = "capicua";
+  const partes = [];
+  if (res.inferior === null) {
+    partes.push("sin vecino inferior por abajo");
+  } else {
+    partes.push(
+      `por abajo <strong>${res.inferior}</strong> (diferencia ${res.difInferior})`
+    );
+  }
+  partes.push(
+    `por arriba <strong>${res.superior}</strong> (diferencia ${res.difSuperior})`
+  );
+  panel.innerHTML =
+    `<span class="capicua-num">${res.numero}</span> no es capicúa — ` +
+    `más cercano: ${partes.join("; ")}.`;
+}
+
 async function search() {
   const input = plateInput.value;
+  results.hidden = false;
+  renderCapicua(input);
   const letters = normalizeLetters(input);
   if (!letters) {
     results.hidden = false;
-    statusEl.className = "empty";
-    statusEl.textContent = "Introduce las letras de la matrícula.";
+    if (!showWordsEl.checked) {
+      statusEl.hidden = true;
+      statusEl.textContent = "";
+    } else {
+      statusEl.hidden = false;
+      statusEl.className = "empty";
+      statusEl.textContent = "Introduce las letras de la matrícula.";
+    }
     cardsEl.innerHTML = "";
     return;
   }
@@ -94,6 +147,8 @@ goButton.addEventListener("click", search);
 plateInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") search();
 });
+showCapicuaEl.addEventListener("change", search);
+showWordsEl.addEventListener("change", search);
 
 document.querySelectorAll("[data-example]").forEach((btn) => {
   btn.addEventListener("click", () => {

@@ -32,11 +32,23 @@
     </section>
 
     <section id="results" hidden>
+      <div class="filtros">
+        <label class="filtro">
+          <input type="checkbox" id="show-capicua" checked>
+          Números (capicúa)
+        </label>
+        <label class="filtro">
+          <input type="checkbox" id="show-words" checked>
+          Palabras
+        </label>
+      </div>
+      <div id="capicua" hidden></div>
       <div id="status"></div>
       <div id="cards" class="cards"></div>
     </section>
   </main>
 
+  <script src="/static/capicua.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>
