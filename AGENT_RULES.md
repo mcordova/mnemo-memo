@@ -61,6 +61,7 @@ No hardcodear valores configurables. Usar:
 | `MNEMO_API` | `http://127.0.0.1:8778` | URL base del CLI HTTP |
 | `MNEMO_DB` | `app/data/mnemo.db` | Ruta del SQLite |
 | `MNEMO_DICT_FILE` | `app/data/allwords.txt` | Wordlist fuente para el índice |
+| `MNEMO_CAPICUA_INCREMENTAR_MAGNITUD` | `NO` | Permite incrementar el orden de magnitud en el vecino capicúa superior (`1`/`true`/`yes` → SÍ); en NO envuelve a la misma cantidad de dígitos (`9999` → `0000`) |
 
 ## Qué nunca hacer
 

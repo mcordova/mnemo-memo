@@ -26,6 +26,43 @@ def run_cli(*args: str) -> subprocess.CompletedProcess:
     )
 
 
+def run_cli_env(env_extra: dict, *args: str) -> subprocess.CompletedProcess:
+    env = dict(os.environ)
+    env.update(env_extra)
+    return subprocess.run(
+        [sys.executable, str(CLI), "--offline", *args],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+
+def run_cli_pty(*args: str) -> tuple[int, str]:
+    import pty
+
+    master, slave = pty.openpty()
+    env = dict(os.environ)
+    proc = subprocess.Popen(
+        [sys.executable, str(CLI), "--offline", *args],
+        stdout=slave,
+        stderr=slave,
+        env=env,
+    )
+    os.close(slave)
+    out = b""
+    while True:
+        try:
+            chunk = os.read(master, 4096)
+        except OSError:
+            break
+        if not chunk:
+            break
+        out += chunk
+    os.close(master)
+    proc.wait(timeout=30)
+    return proc.returncode, out.decode(errors="replace")
+
+
 @pytest.fixture(scope="module")
 def server_base() -> str:
     sock = socket.socket()
@@ -104,3 +141,70 @@ def test_cli_http_letters_only(server_base):
     assert result.returncode == 0
     assert "letras: BCD" in result.stdout
     assert "be-ca-do" in result.stdout
+
+
+def test_cli_capicua_redirigida():
+    result = run_cli("123321", "BCD")
+    assert result.returncode == 0
+    assert "Capicúa!" in result.stdout
+    assert "\x1b[" not in result.stdout
+
+
+def test_cli_capicua_ceros_iniciales():
+    result = run_cli("0550", "BCD")
+    assert result.returncode == 0
+    assert "Capicúa!" in result.stdout
+    assert "No es capicúa" not in result.stdout
+
+
+def test_cli_no_capicua_vecinos():
+    result = run_cli("1234", "BCD")
+    assert result.returncode == 0
+    assert "No es capicúa" in result.stdout
+    assert "1221 (diferencia 13) por abajo" in result.stdout
+    assert "1331 (diferencia 97) por arriba" in result.stdout
+
+
+def test_cli_vecinos_ancho_con_ceros():
+    result = run_cli("0123", "BCD")
+    assert result.returncode == 0
+    assert "No es capicúa" in result.stdout
+    assert "0121 (diferencia 2) por abajo" in result.stdout
+    assert "0131 (diferencia 8) por arriba" in result.stdout
+
+
+def test_cli_envoltorio_sin_incremento():
+    result = run_cli("0995", "BCD")
+    assert result.returncode == 0
+    assert "No es capicúa" in result.stdout
+    assert "0989 (diferencia 6) por abajo" in result.stdout
+    assert "0999 (diferencia 4) por arriba" in result.stdout
+
+
+def test_cli_env_incrementar_magnitud():
+    sin = run_cli("1234", "BCD")
+    con = run_cli_env({"MNEMO_CAPICUA_INCREMENTAR_MAGNITUD": "1"}, "1234", "BCD")
+    assert con.returncode == 0
+    assert con.stdout == sin.stdout
+    assert "1331 (diferencia 97) por arriba" in con.stdout
+
+
+def test_cli_sin_digitos_no_analiza():
+    result = run_cli("BCD")
+    assert result.returncode == 0
+    assert "Capicúa" not in result.stdout
+    assert "No es capicúa" not in result.stdout
+
+
+def test_cli_capicua_color_pty():
+    returncode, out = run_cli_pty("123321", "BCD")
+    assert returncode == 0
+    assert "Capicúa!" in out
+    assert "\x1b[92m" in out
+
+
+def test_cli_http_capicua(server_base):
+    result = run_cli_http(server_base, "1234", "BCD")
+    assert result.returncode == 0
+    assert "No es capicúa" in result.stdout
+    assert "1221" in result.stdout

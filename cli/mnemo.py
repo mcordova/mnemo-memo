@@ -50,6 +50,49 @@ def _http(base_url: str, method: str, path: str, body: dict | None = None) -> di
         sys.exit(f"error {exc.code}: {detail}")
 
 
+VERDE = "\033[92m"
+RESET = "\033[0m"
+
+
+def _color(texto: str) -> str:
+    if not sys.stdout.isatty():
+        return texto
+    return f"{VERDE}{texto}{RESET}"
+
+
+def _incrementar_magnitud() -> bool:
+    valor = os.environ.get("MNEMO_CAPICUA_INCREMENTAR_MAGNITUD", "").strip().lower()
+    return valor in {"1", "true", "yes"}
+
+
+def _print_capicua(texto: str) -> None:
+    from app.capicua import es_capicua, extraer_digitos, vecino_inferior, vecino_superior
+
+    digitos = extraer_digitos(texto)
+    if not digitos:
+        return
+    ancho = len(digitos)
+    numero = int(digitos)
+    if es_capicua(digitos):
+        print(f"Números: {_color(digitos)}  Capicúa!")
+        return
+    inferior = vecino_inferior(numero)
+    superior = vecino_superior(
+        numero,
+        largo=ancho,
+        incrementar_magnitud=_incrementar_magnitud(),
+    )
+    abajo = (
+        "sin vecino inferior por abajo"
+        if inferior is None
+        else f"{str(inferior).zfill(ancho)} (diferencia {numero - inferior}) por abajo"
+    )
+    print(
+        f"Números: {digitos}  No es capicúa. Más cercano: "
+        f"{abajo}; {str(superior).zfill(ancho)} (diferencia {abs(superior - numero)}) por arriba."
+    )
+
+
 def _print_word(match: dict, letters: str) -> None:
     syllables = "-".join(match["syllables"])
     flag = "  (exacta)" if match["match"] == "exact" else f"  (más larga, iniciales {match['initials']})"
@@ -101,6 +144,7 @@ def cmd_search(args: argparse.Namespace) -> None:
         _search_http(args.base_url, args.letters.upper(), args.limit, args.origin)
     else:
         _search_http_plate(args.base_url, args.letters, args.limit)
+    _print_capicua(args.letters)
 
 
 def cmd_stats(args: argparse.Namespace) -> None:
