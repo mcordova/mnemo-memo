@@ -17,8 +17,23 @@
     <section class="panel">
       <label for="plate">Matrícula</label>
       <div class="row">
-        <input id="plate" type="text" placeholder="p. ej. 1234 BCD" autocomplete="off"
-               autocapitalize="characters" spellcheck="false">
+        <div class="campo">
+          <input id="plate" type="text" placeholder="p. ej. 1234 BCD" autocomplete="off"
+                 autocapitalize="characters" spellcheck="false">
+          <div class="filtros">
+            <label class="filtro">
+              <input type="checkbox" id="show-capicua" checked>
+              Números (capicúa)
+            </label>
+            <label class="filtro">
+              <input type="checkbox" id="show-words" checked>
+              Palabras
+            </label>
+          </div>
+          <p class="aviso" id="filtro-aviso" aria-live="polite" hidden>
+            Marca al menos una opción para buscar.
+          </p>
+        </div>
         <button id="go">Buscar</button>
       </div>
       <p class="hint">
@@ -32,16 +47,6 @@
     </section>
 
     <section id="results" hidden>
-      <div class="filtros">
-        <label class="filtro">
-          <input type="checkbox" id="show-capicua" checked>
-          Números (capicúa)
-        </label>
-        <label class="filtro">
-          <input type="checkbox" id="show-words" checked>
-          Palabras
-        </label>
-      </div>
       <div id="capicua" hidden></div>
       <div id="status"></div>
       <div id="cards" class="cards"></div>

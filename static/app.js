@@ -7,6 +7,14 @@ const statusEl = document.getElementById("status");
 const cardsEl = document.getElementById("cards");
 const showCapicuaEl = document.getElementById("show-capicua");
 const showWordsEl = document.getElementById("show-words");
+const filtroAvisoEl = document.getElementById("filtro-aviso");
+
+function updateSearchGate() {
+  const ok = showCapicuaEl.checked || showWordsEl.checked;
+  goButton.disabled = !ok;
+  filtroAvisoEl.hidden = ok;
+  if (!ok) results.hidden = true;
+}
 
 function normalizeLetters(text) {
   return (text || "").toUpperCase().replace(/[^A-ZÑ]/g, "");
@@ -96,6 +104,8 @@ function renderCapicua(texto) {
 }
 
 async function search() {
+  updateSearchGate();
+  if (!showCapicuaEl.checked && !showWordsEl.checked) return;
   const input = plateInput.value;
   results.hidden = false;
   renderCapicua(input);
@@ -162,4 +172,5 @@ cardsEl.addEventListener("click", (e) => {
   if (tts) speak(tts.dataset.word);
 });
 
+updateSearchGate();
 plateInput.focus();

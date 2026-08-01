@@ -58,7 +58,15 @@ main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
 
 label { font-weight: 600; font-size: 0.95rem; display: block; margin-bottom: 8px; }
 
-.row { display: flex; gap: 10px; }
+.row { display: flex; gap: 12px; align-items: stretch; }
+
+.campo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.campo input[type="text"] { flex: none; }
 
 input[type="text"] {
   flex: 1;
@@ -87,6 +95,13 @@ button {
 }
 button:hover { filter: brightness(1.08); }
 button:active { transform: translateY(1px); }
+button:disabled {
+  background: var(--chip);
+  color: var(--muted);
+  cursor: not-allowed;
+  filter: none;
+}
+button:disabled:hover { filter: none; }
 button.secondary {
   background: var(--chip);
   color: var(--ink);
@@ -111,12 +126,6 @@ button.link {
 .filtros {
   display: flex;
   gap: 18px;
-  margin-bottom: 14px;
-  padding: 12px 18px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
 }
 .filtro {
   display: flex;
@@ -128,6 +137,12 @@ button.link {
   cursor: pointer;
 }
 .filtro input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+.aviso {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--accent);
+}
 
 .capicua {
   background: var(--panel);
