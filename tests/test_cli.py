@@ -161,24 +161,24 @@ def test_cli_no_capicua_vecinos():
     result = run_cli("1234", "BCD")
     assert result.returncode == 0
     assert "No es capicúa" in result.stdout
-    assert "1221 (diferencia 13) por abajo" in result.stdout
-    assert "1331 (diferencia 97) por arriba" in result.stdout
+    assert "por abajo 1221 (diferencia -13)" in result.stdout
+    assert "por arriba 1331 (diferencia 97)" in result.stdout
 
 
 def test_cli_vecinos_ancho_con_ceros():
     result = run_cli("0123", "BCD")
     assert result.returncode == 0
     assert "No es capicúa" in result.stdout
-    assert "0121 (diferencia 2) por abajo" in result.stdout
-    assert "0131 (diferencia 8) por arriba" in result.stdout
+    assert "por abajo 0121 (diferencia -2)" in result.stdout
+    assert "por arriba 0131 (diferencia 8)" in result.stdout
 
 
 def test_cli_envoltorio_sin_incremento():
     result = run_cli("0995", "BCD")
     assert result.returncode == 0
     assert "No es capicúa" in result.stdout
-    assert "0989 (diferencia 6) por abajo" in result.stdout
-    assert "0999 (diferencia 4) por arriba" in result.stdout
+    assert "por abajo 0989 (diferencia -6)" in result.stdout
+    assert "por arriba 0999 (diferencia 4)" in result.stdout
 
 
 def test_cli_env_incrementar_magnitud():
@@ -186,7 +186,21 @@ def test_cli_env_incrementar_magnitud():
     con = run_cli_env({"MNEMO_CAPICUA_INCREMENTAR_MAGNITUD": "1"}, "1234", "BCD")
     assert con.returncode == 0
     assert con.stdout == sin.stdout
-    assert "1331 (diferencia 97) por arriba" in con.stdout
+    assert "por arriba 1331 (diferencia 97)" in con.stdout
+
+
+def test_cli_sin_vecino_inferior():
+    result = run_cli("09", "BCD")
+    assert result.returncode == 0
+    assert "sin vecino inferior por abajo" in result.stdout
+    assert "por arriba 11 (diferencia 2)" in result.stdout
+
+
+def test_cli_vecino_superior_mas_cercano():
+    result = run_cli("1299", "BCD")
+    assert result.returncode == 0
+    assert "por abajo 1221 (diferencia -78)" in result.stdout
+    assert "por arriba 1331 (diferencia 32)" in result.stdout
 
 
 def test_cli_sin_digitos_no_analiza():

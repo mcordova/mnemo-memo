@@ -82,15 +82,18 @@ def _print_capicua(texto: str) -> None:
         largo=ancho,
         incrementar_magnitud=_incrementar_magnitud(),
     )
-    abajo = (
-        "sin vecino inferior por abajo"
-        if inferior is None
-        else f"{str(inferior).zfill(ancho)} (diferencia {numero - inferior}) por abajo"
+    cercano = (
+        inferior is not None and numero - inferior <= superior - numero
     )
-    print(
-        f"Números: {digitos}  No es capicúa. Más cercano: "
-        f"{abajo}; {str(superior).zfill(ancho)} (diferencia {abs(superior - numero)}) por arriba."
-    )
+    print(f"Números: {digitos}  No es capicúa.")
+    if inferior is None:
+        print("  sin vecino inferior por abajo")
+        print(f"  {_color(f'por arriba {str(superior).zfill(ancho)} (diferencia {superior - numero})')}")
+    else:
+        linea_abajo = f"por abajo {str(inferior).zfill(ancho)} (diferencia -{numero - inferior})"
+        linea_arriba = f"por arriba {str(superior).zfill(ancho)} (diferencia {superior - numero})"
+        print(f"  {_color(linea_abajo) if cercano else linea_abajo}")
+        print(f"  {_color(linea_arriba) if not cercano else linea_arriba}")
 
 
 def _print_word(match: dict, letters: str) -> None:

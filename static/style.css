@@ -158,6 +158,21 @@ button.link {
   font-weight: 800;
   letter-spacing: 0.08em;
 }
+.capicua .vecinos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+}
+.vecino-linea {
+  padding: 3px 8px;
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+}
+.vecino-linea.cercano {
+  background: #fdf0ec;
+  border-left-color: var(--accent);
+}
 .capicua-bien {
   border-color: var(--ok);
   background: #e8f5e9;

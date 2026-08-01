@@ -44,4 +44,63 @@ assert(ctx.analizarCapicua("0123 BCD").superior === "0131", "análisis ancho 012
 assert(ctx.analizarCapicua("0123 BCD").difSuperior === 8, "análisis ancho 0123 diferencia");
 assert(ctx.analizarCapicua("BCD") === null, "sin parte numérica");
 
+function makeEl(id) {
+  return {
+    id,
+    value: "",
+    hidden: false,
+    className: "",
+    textContent: "",
+    innerHTML: "",
+    checked: true,
+    focus() {},
+    listeners: {},
+    addEventListener(ev, fn) { this.listeners[ev] = fn; },
+    dispatch(ev) { if (this.listeners[ev]) this.listeners[ev](); },
+  };
+}
+
+const els = {};
+["plate", "go", "results", "status", "cards", "show-capicua", "show-words", "capicua", "filtro-aviso"].forEach((id) => {
+  els[id] = makeEl(id);
+});
+const document = {
+  getElementById(id) { return els[id]; },
+  querySelectorAll() { return { forEach() {} }; },
+};
+const appCtx = {
+  document,
+  fetch: async () => ({ ok: true, json: async () => ({ mnemonic: { count: 0 } }) }),
+  console,
+  window: { speechSynthesis: null },
+  setTimeout,
+  encodeURIComponent,
+};
+vm.createContext(appCtx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "static", "capicua.js"), "utf8"), appCtx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "static", "app.js"), "utf8"), appCtx);
+
+function render(numero) {
+  els.capicua.innerHTML = "";
+  appCtx.renderCapicua = vm.runInContext("renderCapicua", appCtx);
+  appCtx.renderCapicua(numero);
+  return els.capicua.innerHTML;
+}
+
+const html = render("1234 BCD");
+assert(html.includes('class="vecino-linea cercano"'), "1234: línea anterior marcada como cercana");
+assert(html.includes("(diferencia -13)"), "1234: diferencia negativa del anterior");
+assert(html.includes("(diferencia 97)"), "1234: diferencia positiva del posterior");
+assert(html.split("vecino-linea").length === 3, "1234: dos líneas de vecinos");
+
+const htmlSup = render("1299 BCD");
+assert(htmlSup.includes("(diferencia -78)"), "1299: diferencia negativa del anterior");
+assert(htmlSup.includes("(diferencia 32)"), "1299: diferencia del posterior");
+assert(/vecino-linea cercano" *>por arriba/.test(htmlSup), "1299: posterior es el más cercano");
+
+const htmlSin = render("09 BCD");
+assert(htmlSin.includes("sin vecino inferior por abajo"), "09: sin vecino inferior");
+assert(htmlSin.includes("por arriba <strong>11</strong> (diferencia 2)"), "09: vecino posterior 11");
+assert(/vecino-linea cercano" *>por arriba/.test(htmlSin), "09: posterior se resalta");
+
 console.log("smoke capicua.js OK");

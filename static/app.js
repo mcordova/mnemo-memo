@@ -87,20 +87,25 @@ function renderCapicua(texto) {
     return;
   }
   panel.className = "capicua";
-  const partes = [];
+  const claseLinea = (cercano) => `vecino-linea${cercano ? " cercano" : ""}`;
+  const lineas = [];
   if (res.inferior === null) {
-    partes.push("sin vecino inferior por abajo");
+    lineas.push(`<div class="vecino-linea">sin vecino inferior por abajo</div>`);
+    lineas.push(
+      `<div class="${claseLinea(true)}">por arriba <strong>${res.superior}</strong> (diferencia ${res.difSuperior})</div>`
+    );
   } else {
-    partes.push(
-      `por abajo <strong>${res.inferior}</strong> (diferencia ${res.difInferior})`
+    const cercanoEsInferior = res.difInferior <= res.difSuperior;
+    lineas.push(
+      `<div class="${claseLinea(cercanoEsInferior)}">por abajo <strong>${res.inferior}</strong> (diferencia -${res.difInferior})</div>`
+    );
+    lineas.push(
+      `<div class="${claseLinea(!cercanoEsInferior)}">por arriba <strong>${res.superior}</strong> (diferencia ${res.difSuperior})</div>`
     );
   }
-  partes.push(
-    `por arriba <strong>${res.superior}</strong> (diferencia ${res.difSuperior})`
-  );
   panel.innerHTML =
     `<span class="capicua-num">${res.numero}</span> no es capicúa — ` +
-    `más cercano: ${partes.join("; ")}.`;
+    `<span class="vecinos">${lineas.join("")}</span>`;
 }
 
 async function search() {
